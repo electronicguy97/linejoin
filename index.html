@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Linejoin</title>
+<style>
+  :root {
+    --ink: #192f30;
+    --soft: #536767;
+    --line: #d4deda;
+    --accent: #096456;
+    --pale: #e2f2eb;
+    --paper: #f6f7f3;
+    font: 16px/1.5 "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, p { margin: 0 }
+  body { padding: 0 5% 3rem; word-break: keep-all; overflow-wrap: anywhere }
+  header, main { max-width: 1160px; margin: auto }
+  header, .bar, .group, button, .foot, .row, .actions { display: flex; align-items: center; gap: .6rem }
+  header, .bar, .foot { justify-content: space-between; flex-wrap: wrap }
+  header { padding: 1.25rem 0; border-bottom: 1px solid var(--line) }
+  .brand { font-size: 1.42rem; font-weight: 700; letter-spacing: -.05em }
+  .brand svg { width: 36px; height: 36px }
+  svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  button, select {
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    min-height: 38px;
+    padding: .45rem .75rem;
+    justify-content: center;
+    gap: .4rem;
+  }
+  button:hover:enabled, select:hover { background: #edf2ef }
+  button:disabled { color: #728080; cursor: default }
+  :focus-visible { outline: 3px solid #2977ba; outline-offset: 2px }
+  .local, .foot, #notice, .reason, #page, #guide { font-size: .875rem; color: var(--soft) }
+  .local { margin-right: .75rem }
+  .tabs, .options { gap: 2px; border: 1px solid var(--line); padding: 3px; border-radius: 10px; background: #eef1ee }
+  .tabs button, .options button { min-height: 32px; padding: .35rem .7rem; border-radius: 6px }
+  .tabs [aria-pressed=true], .options [aria-pressed=true] {
+    color: var(--accent); background: white; box-shadow: 0 1px 4px #1a363226;
+  }
+  .intro { margin: 2.15rem 0 1.45rem }
+  h1 { font: 500 clamp(2.1rem, 4vw, 3.15rem)/1.16 Georgia, serif; letter-spacing: -.045em; text-wrap: balance }
+  :lang(ko) h1 { font-family: inherit; font-size: clamp(1.85rem, 3.5vw, 2.65rem); font-weight: 650 }
+  .intro p { margin-top: .55rem; color: var(--soft) }
+  .editors {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: white;
+    border: 1px solid #c6d3ce;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px #173e2d07;
+  }
+  .panel { min-width: 0; padding: 0 1.35rem }
+  .panel + .panel { border-left: 1px solid var(--line); border-radius: 0 16px 16px 0; background: #f9fdfa }
+  .panel .bar { padding: .9rem 0; border-bottom: 1px solid #e0e8e3 }
+  h2, label { font-size: 1.1rem; font-weight: 650; letter-spacing: -.025em }
+  #example, .stats strong { color: var(--accent) }
+  .primary { background: var(--accent); color: white; padding-inline: 1rem }
+  .primary:hover:enabled { background: #05493f }
+  .primary:disabled { background: #dcebe5; color: #516e66 }
+  textarea {
+    display: block;
+    margin: .6rem 0;
+    padding: .4rem .2rem;
+    width: 100%;
+    height: clamp(14rem, 30vh, 25rem);
+    border: none;
+    border-radius: 4px;
+    resize: vertical;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.08rem;
+    line-height: 1.75;
+    word-break: normal;
+    tab-size: 4;
+  }
+  textarea::placeholder { color: #627774; opacity: 1 }
+  .flow {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 36px; height: 36px; background: white; border: 1px solid var(--line);
+    border-radius: 50%; padding: 8px; color: var(--accent); pointer-events: none;
+  }
+  .foot { min-height: 3.5rem; border-top: 1px solid #e0e8e3; padding: .4rem 0 }
+  #example { margin-left: -.6rem }
+  .stats { gap: 1rem; flex-wrap: wrap }
+  #notice:not(:empty) { margin: .25rem 0 .85rem; color: #85500e; font-weight: 600 }
+  .review { margin-top: 1.8rem }
+  .review h2 { font-size: 1.25rem }
+  #count { font-size: .85rem; background: var(--pale); color: var(--accent); border-radius: 20px; padding: .15rem .6rem }
+  select, .icon { background: white; border-color: var(--line) }
+  .icon { width: 38px; padding: 0; flex: none }
+  #page { font-variant-numeric: tabular-nums }
+  #guide { margin: .45rem 0 1rem }
+  #rows { background: white; border-radius: 12px }
+  #rows:not(:empty) { border: 1px solid var(--line) }
+  .row { padding: .9rem 1rem; gap: 1rem }
+  .row + .row { border-top: 1px solid var(--line) }
+  .context { flex: 1; min-width: 0 }
+  .reason { margin-bottom: .3rem }
+  .check { color: #8b4c0c }
+  .snippet { white-space: pre-wrap; word-break: normal }
+  .break { padding: 0 .35rem; background: #fbeacd; color: #864506; border-radius: 4px; margin: 0 .25rem }
+  .options [aria-pressed=true] { color: white; background: var(--accent) }
+  .options [aria-pressed=true]:hover { background: #05493f }
+  .reset:disabled { opacity: .5 }
+  [hidden] { display: none !important }
+  @media (max-width: 900px) {
+    .row { align-items: start; flex-direction: column; gap: .65rem }
+    .context { width: 100% }
+  }
+  @media (max-width: 740px) {
+    body { padding-inline: 4% }
+    header { padding: .85rem 0 }
+    header > .group:last-child { display: contents }
+    .local { order: 3; width: 100%; font-size: .8rem }
+    .intro { margin: 1.25rem 0 }
+    .intro p { font-size: .95rem }
+    .editors { grid-template-columns: 1fr }
+    .panel { padding: 0 .85rem }
+    .panel + .panel { border-left: none; border-top: 1px solid var(--line); border-radius: 0 0 16px 16px }
+    .panel .bar { padding: .6rem 0 }
+    .foot { min-height: 2.85rem }
+    textarea { height: 9rem; margin: .3rem 0; font-size: 1rem }
+    .flow { display: none }
+    .review { margin-top: 1.25rem }
+    .row { padding: .75rem }
+    .actions, .options { width: 100%; gap: .2rem }
+    .options button { flex: 1; padding-inline: .25rem; min-height: 38px }
+    .options { width: auto; flex: 1; align-items: stretch }
+    .actions .reset { height: auto; align-self: stretch }
+    .group { gap: .4rem }
+    select { padding-inline: .4rem; max-width: 50vw }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand group">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#096456" stroke="none"/>
+      <path d="M8 10h15a5 5 0 0 1 0 10H9m4-4-4 4 4 4" stroke="white" stroke-width="2.4"/>
+      <path d="M19 27h8" stroke="#ffc87e" stroke-width="2.4"/>
+    </svg>
+    <span data-text="name"></span>
+  </div>
+  <div class="group">
+    <span class="group local">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+      <span data-text="local"></span>
+    </span>
+    <div class="group tabs" role="group" aria-label="Language / 언어">
+      <button id="en" lang="en">English</button>
+      <button id="ko" lang="ko">한국어</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <h1 data-text="title"></h1>
+    <p data-text="intro"></p>
+  </div>
+  <div class="editors">
+    <section class="panel">
+      <div class="bar">
+        <label for="source" data-text="source"></label>
+        <button id="clear">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7"/></svg>
+          <span data-text="clear"></span>
+        </button>
+        <button id="undo" data-text="undo" hidden></button>
+      </div>
+      <textarea id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-describedby="guide"></textarea>
+      <div class="foot">
+        <button id="example">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8Zm0 0v5h5M9 12h6m-6 4h4"/></svg>
+          <span data-text="example"></span>
+        </button>
+        <span id="lines"></span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="bar">
+        <label for="result" data-text="result"></label>
+        <button id="copy" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>
+          <span data-text="copy"></span>
+        </button>
+      </div>
+      <textarea id="result" readonly spellcheck="false" autocomplete="off" aria-describedby="notice"></textarea>
+      <div class="foot">
+        <div class="group stats" aria-live="polite" aria-atomic="true">
+          <strong id="joined"></strong><span id="kept"></span><span id="changed"></span>
+        </div>
+      </div>
+      <p id="notice" role="status"></p>
+    </section>
+    <svg class="flow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+  </div>
+  <section class="review">
+    <div class="bar">
+      <h2 class="group"><span data-text="review"></span><span id="count"></span></h2>
+      <div id="controls" class="group">
+        <select id="filter">
+          <option value="all" data-text="all"></option>
+          <option value="uncertain" data-text="uncertain"></option>
+          <option value="manual" data-text="manual"></option>
+        </select>
+        <button class="icon" id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <span id="page"></span>
+        <button class="icon" id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <p id="guide" data-text="guide"></p>
+    <div id="rows"></div>
+    <p id="empty" data-text="empty"></p>
+  </section>
+</main>
+<template id="item">
+  <div class="row" role="group">
+    <div class="context">
+      <div class="reason"></div>
+      <div class="snippet"><bdi></bdi><span class="break">↵</span><bdi></bdi></div>
+    </div>
+    <div class="actions">
+      <div class="group options">
+        <button value="keep"></button>
+        <button value="space"></button>
+        <button value="join"></button>
+      </div>
+      <button class="icon reset" value="reset">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>
+      </button>
+    </div>
+  </div>
+</template>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const source = $("source"), result = $("result"), filter = $("filter");
+const copy = {
+  en: {
+    name: "Linejoin", local: "On this device only · No text saved",
+    title: "Fix line breaks in PDF text",
+    intro: "Paste a passage to join likely wraps with a space. Check uncertain breaks before copying.",
+    source: "Original", result: "Preview", clear: "Clear", copy: "Copy text", example: "Try an example",
+    undo: "Undo clear", undoHint: "Undo clear to restore the original and your edits. New input discards them.",
+    inputHint: "Paste plain text from a PDF here…", outputHint: "Your cleaned text will appear here.",
+    lines: n => n === 1 ? "1 line" : n + " lines",
+    joined: "joined", kept: "kept", changed: "edited",
+    review: "Review line breaks", all: "All breaks", uncertain: "Uncertain", manual: "Edited",
+    guide: "Rules can miss headings or split words. ↵ marks the original break. Joining keeps visible hyphens. Editing the original resets your choices.",
+    empty: "No matching breaks.", filter: "Show breaks", prev: "Previous page", next: "Next page",
+    pair: "Lines", blank: "Blank line", layout: "Possible heading, list, table or code",
+    stop: "Sentence or section end", link: "Possible link", hyphen: "Hyphen", korean: "Check Korean spacing",
+    unclear: "Uncertain spacing", wrap: "Likely wrap", auto: "Auto", edited: "Edited",
+    keep: "Keep break", space: "Space", join: "Join", reset: "Restore automatic choice",
+    soft: "Soft hyphen (SHY)", removeSoft: "Join & remove SHY",
+    success: "Copied.", failed: "Copy failed. The preview is selected. Press Ctrl+C or ⌘C, or choose Copy.",
+    cleared: "Original changed. Manual choices were reset.",
+    sample: "Field Notes\n\nThe morning train follows the river\nbefore it reaches the old bridge.\n\n창가에 앉아 작은 마을을\n천천히 바라봅니다.\n\nPack a water-\nresistant jacket.\n• Notebook\n• Pencil"
+  },
+  ko: {
+    name: "줄잇기", local: "기기 안에서만 처리 · 원문과 결과 저장 안 함",
+    title: "PDF에서 복사한 줄바꿈 정리",
+    intro: "원문을 붙여넣으면 이어지는 줄을 한 칸 띄워 연결합니다. 복사하기 전에 애매한 곳을 확인하세요.",
+    source: "원문", result: "결과 미리보기", clear: "비우기", copy: "결과 복사", example: "예시 넣기",
+    undo: "비우기 취소", undoHint: "비우기를 취소하면 원문과 직접 수정한 내용을 복원합니다. 새 글을 입력하면 복원할 수 없습니다.",
+    inputHint: "PDF에서 복사한 글을 여기에 붙여넣으세요…", outputHint: "정리한 글이 여기에 표시됩니다.",
+    lines: n => n + "줄", joined: "연결", kept: "유지", changed: "직접 수정",
+    review: "줄바꿈 검토", all: "전체", uncertain: "판단이 애매한 곳", manual: "직접 수정한 곳",
+    guide: "제목이나 어절을 잘못 판단할 수 있습니다. ↵는 원래 줄바꿈입니다. 붙여 연결해도 일반 하이픈은 남습니다. 원문을 바꾸면 직접 수정한 내용은 초기화됩니다.",
+    empty: "조건에 맞는 줄바꿈이 없습니다.", filter: "줄바꿈 필터", prev: "이전 페이지", next: "다음 페이지",
+    pair: "원문", blank: "빈 줄", layout: "제목·목록·표·코드 가능성", stop: "문장 또는 구역 끝",
+    link: "링크 가능성", hyphen: "하이픈", korean: "한글 띄어쓰기 확인", unclear: "띄어쓰기 확인",
+    wrap: "문장 이어짐 추정", auto: "자동", edited: "직접 수정",
+    keep: "줄 유지", space: "띄어 연결", join: "붙여 연결", reset: "자동 판단으로 복원",
+    soft: "보이지 않는 소프트 하이픈(SHY)", removeSoft: "SHY 제거 후 붙이기",
+    success: "복사했습니다.", failed: "복사하지 못했습니다. 선택된 결과에서 Ctrl+C 또는 ⌘C를 누르거나 복사 메뉴를 이용하세요.",
+    cleared: "원문이 바뀌어 직접 수정한 내용이 초기화됐습니다.",
+    sample: "여행 기록\n\n아침 기차는 강을 따라 달리며\n오래된 다리를 건넙니다.\n\n창밖에 보이는 작은 마\n을을 사진에 담았습니다.\n\nThe river runs through\nthe village.\n• 수첩\n• 연필"
+  }
+};
+
+let t = copy.en;
+let joined = 0, lines = [], breaks = [], page = 0, revision = 0, message = "";
+let edits = new Map(), backup = null;
+const pageSize = 12;
+const uncertain = new Set(["link", "hyphen", "soft", "korean", "unclear"]);
+
+// Classify both sides of each break, including lines inside fenced code.
+function structure(line) {
+  if (!line.trim()) return "blank";
+  if (/^(?:-{3,}|_{3,}|\*{3,})$/.test(line.trim())) return "block";
+  if (line.includes("\t") || /^\s|  |[|│┃{}<>]|\s=\s|[;；]$/.test(line.trimEnd())) return "layout";
+  if (/^(?:[#>*+•●○▪■□◆◇▶※→–—-]|\[[ xX\d]+\]|\(?(?:\d+|[A-Za-z가나다라마바사아자차카타파하]|[ivxIVX]+)[.)、]\s|\d+[.)]|[①-⑳]|제\s*\d+\s*[장절조])/.test(line)) return "layout";
+  if (/^(?:\/\/|\/\*|\$ |(?:const|let|var|function|class|def|import|return|if|else|SELECT|INSERT|UPDATE)\b|[\w.]+\()|(?:^|\s)\w+\s*=[^=]/.test(line)) return "layout";
+  if (/^(?:chapter|section|appendix|part|figure|table)\s+(?:\d+|[A-Z]|[IVX]+)\b/i.test(line)) return "layout";
+  if (/^[^,]+,[^,]+,[^,]+$/.test(line) && !line.includes(" ")) return "layout";
+  if (/^[A-Z\d\s&:/-]+$/.test(line) || /^[A-Z][\w'-]*(?: (?:[A-Z][\w'-]*|of|the|and|in|to|for)){0,6} [A-Z][\w'-]*$/.test(line.trimEnd())) return "layout";
+  if (/^(?:목차|요약|서론|본론|결론|개요|제목|참고|부록|[가-힣 ]+ (?:개요|안내|방법|제목|계획|현황|결과|보고서|목록|요약))$/.test(line)) return "layout";
+  return "";
+}
+
+const url = /(?:https?:|www\.|@|[a-z\d-]\.[a-z]{2,}(?:[/?#:]|$))/i;
+function classify(a, b, left, right) {
+  if (left === "blank" || right === "blank") return "blank";
+  if (left === "block" || right === "block") return "layout";
+  const end = a.trimEnd();
+  if (end.endsWith("\u00ad")) return "soft";
+  if (url.test(end.slice(end.lastIndexOf(" ") + 1)) || url.test(b.split(" ", 1)[0])) return "link";
+  if (/[-‐‑‒–—]$/.test(end)) return "hyphen";
+  if (left || right) return "layout";
+  if (/[.!?。！？…:：]["'’”」』)\]]*$/.test(end)) return "stop";
+  // ponytail: text alone cannot recover word boundaries. Keep doubtful breaks for review.
+  if (/[,，]$/.test(end) && /^[a-z가-힣]/.test(b)) return "wrap";
+  if (/[가-힣]$/.test(end)) {
+    // A lone syllable can start a word, and particles may continue on the next line.
+    if (/(?:^|\s)[은는을를에]$/.test(end) || /에$/.test(end) && /^(?:서|게)(?:야|는|도|부터|만|라도|서)?(?:\s|$)/.test(b)
+        || /^\S+ (?:위한|대한)$/.test(end)) return "korean";
+    if ((/\s/.test(end) || /^(?:이것은|이것을|우리는|저희는)$/.test(end))
+        && /(?:은|는|을|를|에|에서|에게|으로|하며|면서|하고|지만|도록|위해|따라|리며|있어|에서의|대한|그리고|또는|통해|위한)$/.test(end)
+        && /^[가-힣a-zA-Z]/.test(b)) return "wrap";
+    return "korean";
+  }
+  if (/[a-z\d]$/.test(end) && /^[a-z]/.test(b) && /\s/.test(end)) return "wrap";
+  return "unclear";
+}
+
+function analyze(restore) {
+  const reset = !restore && source.value && edits.size > 0;
+  if (source.value) backup = null;
+  edits = restore?.edits ?? new Map();
+  page = restore?.page ?? 0;
+  filter.value = restore?.filter ?? "all";
+  lines = source.value ? source.value.split("\n") : [];
+  let fence = "";
+  const kinds = lines.map(line => {
+    const marker = line.trimStart().slice(0, 3);
+    if (marker === "```" || marker === "~~~") {
+      if (!fence) fence = marker;
+      else if (fence === marker) fence = "";
+      return "block";
+    }
+    return fence ? "block" : structure(line);
+  });
+  breaks = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    const reason = classify(lines[i], lines[i+1], kinds[i], kinds[i+1]);
+    breaks.push({reason, mode: reason === "wrap" ? "space" : "keep", soft: /\u00ad[ \t]*$/.test(lines[i])});
+  }
+  update(reset ? "cleared" : "");
+}
+
+function notify(key) {
+  message = key;
+  $("notice").textContent = t[key] || "";
+}
+
+function update(status = "") {
+  revision++;
+  const parts = [];
+  let gap = "";
+  joined = 0;
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    if (i > 0) {
+      const mode = edits.get(i-1) || breaks[i-1].mode;
+      if (mode === "keep") {
+        parts.push(gap, "\n");
+        gap = "";
+      } else {
+        joined++;
+        const last = parts.length - 1;
+        parts[last] = parts[last].replace(/[ \t]+$/, "");
+        if (mode === "join" && breaks[i-1].soft) parts[last] = parts[last].slice(0, -1);
+        if (mode === "space") gap = " ";
+        line = line.replace(/^[ \t]+/, "");
+      }
+    }
+    // Defer a single space across any run of joined blank lines.
+    if (gap && line) {
+      parts.push(gap);
+      gap = "";
+    }
+    parts.push(line);
+  }
+  result.value = parts.join("") + gap;
+  notify(status);
+  draw();
+}
+
+function label(el, text) {
+  el.title = text;
+  el.setAttribute("aria-label", text);
+}
+
+const graphemes = new Intl.Segmenter();
+function snippet(line, before) {
+  if (!line.trim()) return "⟨" + t.blank + "⟩";
+  if (line.length > 50) {
+    const edge = graphemes.segment(line).containing(before ? line.length - 50 : 49);
+    line = before ? "…" + line.slice(edge.index) : line.slice(0, edge.index + edge.segment.length) + "…";
+  }
+  return line.replaceAll("\u00ad", "⟨SHY⟩");
+}
+function draw() {
+  $("clear").disabled = !source.value;
+  $("clear").hidden = !!backup;
+  $("undo").hidden = !backup;
+  source.placeholder = backup ? t.undoHint : t.inputHint;
+  $("copy").disabled = !result.value;
+  $("example").hidden = !!source.value;
+  $("lines").textContent = t.lines(lines.length);
+  const stat = (key, n) => t === copy.en ? n + " " + t[key] : t[key] + " " + n;
+  $("joined").textContent = stat("joined", joined);
+  $("kept").textContent = stat("kept", breaks.length - joined);
+  $("changed").textContent = edits.size ? stat("changed", edits.size) : "";
+  $("controls").hidden = !breaks.length;
+  const indices = [];
+  breaks.forEach(({reason}, i) => {
+    if (filter.value === "all" || (filter.value === "manual" ? edits.has(i) : uncertain.has(reason))) indices.push(i);
+  });
+  const pages = Math.ceil(indices.length / pageSize);
+  page = Math.max(0, Math.min(page, pages - 1));
+  $("count").textContent = indices.length;
+  $("empty").hidden = indices.length > 0 || !breaks.length;
+  $("prev").disabled = page === 0;
+  $("next").disabled = page + 1 >= pages;
+  $("page").textContent = (pages ? page + 1 : 0) + " / " + pages;
+  const rows = $("rows");
+  rows.replaceChildren();
+  for (const i of indices.slice(page * pageSize, (page + 1) * pageSize)) {
+    const row = $("item").content.firstElementChild.cloneNode(true);
+    const {reason, mode, soft} = breaks[i];
+    const current = edits.get(i) || mode;
+    const info = row.querySelector(".reason");
+    info.textContent = [t.pair + " " + (i+1) + "–" + (i+2), t[reason], edits.has(i) ? t.edited : t.auto].join(" · ");
+    info.classList.toggle("check", uncertain.has(reason));
+    const [a, b] = row.querySelectorAll("bdi");
+    a.textContent = snippet(lines[i], true);
+    b.textContent = snippet(lines[i+1], false);
+    row.id = "row-" + i;
+    info.id = "info-" + i;
+    const context = row.querySelector(".snippet");
+    context.id = "context-" + i;
+    row.setAttribute("aria-labelledby", info.id + " " + context.id);
+    for (const button of row.querySelectorAll("button")) {
+      const choice = button.value;
+      if (choice === "reset") {
+        label(button, t.reset + " · " + t[mode]);
+        button.disabled = !edits.has(i);
+      } else {
+        button.textContent = soft && choice === "join" ? t.removeSoft : t[choice];
+        button.setAttribute("aria-pressed", choice === current);
+      }
+      button.onclick = () => {
+        if (choice === "reset" || choice === mode) edits.delete(i);
+        else edits.set(i, choice);
+        update();
+        const active = $("row-" + i)?.querySelector("[aria-pressed=true]");
+        (active || rows.querySelector("button") || filter).focus({preventScroll: !!active});
+      };
+    }
+    rows.append(row);
+  }
+}
+
+function language(code) {
+  t = copy[code];
+  document.documentElement.lang = code;
+  document.title = t.name + " · " + t.title;
+  for (const node of document.querySelectorAll("[data-text]")) node.textContent = t[node.dataset.text];
+  for (const id of ["en", "ko"]) $(id).setAttribute("aria-pressed", id === code);
+  for (const id of ["filter", "prev", "next"]) label($(id), t[id]);
+  result.placeholder = t.outputHint;
+  notify(message);
+  draw();
+}
+
+$("en").onclick = () => language("en");
+$("ko").onclick = () => language("ko");
+filter.onchange = () => { page = 0; draw(); };
+$("prev").onclick = () => { page--; draw(); if ($("prev").disabled) $("next").focus(); };
+$("next").onclick = () => { page++; draw(); if ($("next").disabled) $("prev").focus(); };
+source.oninput = () => analyze();
+$("clear").onclick = () => {
+  backup = {text: source.value, edits, page, filter: filter.value};
+  source.value = "";
+  analyze();
+  source.focus();
+};
+$("undo").onclick = () => {
+  if (!backup || source.value) return;
+  source.value = backup.text;
+  analyze(backup);
+  source.focus();
+};
+source.onkeydown = event => {
+  if (backup && !source.value && !event.isComposing && (event.ctrlKey || event.metaKey)
+      && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    $("undo").click();
+  }
+};
+$("example").onclick = () => {
+  if (source.value) return;
+  source.value = t.sample;
+  analyze();
+  source.setSelectionRange(0, 0);
+  source.focus();
+};
+$("copy").onclick = async () => {
+  const request = ++revision;
+  try {
+    await navigator.clipboard.writeText(result.value);
+    if (request === revision) notify("success");
+  } catch {
+    if (request !== revision) return;
+    result.focus();
+    result.select();
+    notify("failed");
+  }
+};
+analyze();
+language("en");
+</script>
+</body>
+</html>
