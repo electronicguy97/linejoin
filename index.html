@@ -317,16 +317,15 @@ function structure(line) {
 }
 
 const url = /(?:https?:|www\.|@|[a-z\d-]\.[a-z]{2,}(?:[/?#:]|$))/i;
-function classify(a, b, left, right) {
+function classify(end, b, left, right, soft) {
   if (left === "blank" || right === "blank") return "blank";
   if (left === "block" || right === "block") return "layout";
-  const end = a.trimEnd();
-  if (end.endsWith("\u00ad")) return "soft";
+  if (soft) return "soft";
   if (url.test(end.slice(end.lastIndexOf(" ") + 1)) || url.test(b.split(" ", 1)[0])) return "link";
   if (/[-‐‑‒–—]$/.test(end)) return "hyphen";
   if (left || right) return "layout";
   if (/[.!?。！？…:：]["'’”」』)\]]*$/.test(end)) return "stop";
-  // ponytail: text alone cannot recover word boundaries. Keep doubtful breaks for review.
+  // Text alone cannot recover every word boundary. Keep doubtful breaks for review.
   if (/[,，]$/.test(end) && /^[a-z가-힣]/.test(b)) return "wrap";
   if (/[가-힣]$/.test(end)) {
     // A lone syllable can start a word, and particles may continue on the next line.
@@ -360,8 +359,10 @@ function analyze(restore) {
   });
   breaks = [];
   for (let i = 0; i < lines.length - 1; i++) {
-    const reason = classify(lines[i], lines[i+1], kinds[i], kinds[i+1]);
-    breaks.push({reason, mode: reason === "wrap" ? "space" : "keep", soft: /\u00ad[ \t]*$/.test(lines[i])});
+    const end = lines[i].trimEnd();
+    const soft = end.endsWith("\u00ad");
+    const reason = classify(end, lines[i+1], kinds[i], kinds[i+1], soft);
+    breaks.push({reason, mode: reason === "wrap" ? "space" : "keep", soft});
   }
   update(reset ? "cleared" : "");
 }
@@ -369,6 +370,15 @@ function analyze(restore) {
 function notify(key) {
   message = key;
   $("notice").textContent = t[key] || "";
+}
+
+function trimJoinEnd(line, removeSoft) {
+  let end = line.length;
+  while (end && (line[end-1] === " " || line[end-1] === "\t")) end--;
+  if (!removeSoft) return line.slice(0, end);
+  // Preserve non-breaking spaces and other whitespace after the soft hyphen.
+  const shy = line.lastIndexOf("\u00ad");
+  return line.slice(0, shy) + line.slice(shy + 1, end);
 }
 
 function update(status = "") {
@@ -386,8 +396,7 @@ function update(status = "") {
       } else {
         joined++;
         const last = parts.length - 1;
-        parts[last] = parts[last].replace(/[ \t]+$/, "");
-        if (mode === "join" && breaks[i-1].soft) parts[last] = parts[last].slice(0, -1);
+        parts[last] = trimJoinEnd(parts[last], mode === "join" && breaks[i-1].soft);
         if (mode === "space") gap = " ";
         line = line.replace(/^[ \t]+/, "");
       }
